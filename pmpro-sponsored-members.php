@@ -136,10 +136,11 @@ function pmprosm_getValuesByMainLevel( $level_id ) {
  *
  * @since TBD
  *
- * @param array $pmprosm_values The settings for the main level.
+ * @param array    $pmprosm_values The settings for the main level.
+ * @param int|null $user_id The ID of the sponsor. Defaults to the current user.
  * @return int|string The number of seats. 0 for no seats, or an empty string for unlimited seats.
  */
-function pmprosm_get_seats( $pmprosm_values ) {
+function pmprosm_get_seats( $pmprosm_values, $user_id = null ) {
 	$has_seat_limits = ! empty( $pmprosm_values['min_seats'] ) || ! empty( $pmprosm_values['max_seats'] );
 
 	// If the level has a set number of seats, the sponsor can't choose a different number.
@@ -147,11 +148,18 @@ function pmprosm_get_seats( $pmprosm_values ) {
 		return intval( $pmprosm_values['seats'] );
 	}
 
+	// The sponsor's current number of seats, for when no number is submitted. Ex. an admin changing the sponsor's level.
+	$saved_seats = intval( get_user_meta( empty( $user_id ) ? get_current_user_id() : $user_id, 'pmprosm_seats', true ) );
+
 	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- intval() read of the seats field during PMPro checkout (nonce verified in core preheaders/checkout.php) or an admin level change (core nonce).
 	if ( isset( $_REQUEST['seats'] ) ) {
 		$seats = intval( $_REQUEST['seats'] );
 	} elseif ( isset( $_SESSION['seats'] ) && '' !== $_SESSION['seats'] ) {
 		$seats = intval( $_SESSION['seats'] );
+	} elseif ( $saved_seats > 0 ) {
+		// Keep the saved number within the level's limits.
+		$seats = empty( $pmprosm_values['max_seats'] ) ? $saved_seats : min( $saved_seats, intval( $pmprosm_values['max_seats'] ) );
+		$seats = empty( $pmprosm_values['min_seats'] ) ? $seats : max( $seats, intval( $pmprosm_values['min_seats'] ) );
 	} elseif ( ! empty( $pmprosm_values['seats'] ) ) {
 		$seats = intval( $pmprosm_values['seats'] );
 	} elseif ( ! empty( $pmprosm_values['min_seats'] ) ) {
@@ -226,7 +234,7 @@ function pmprosm_pmpro_after_change_membership_level( $level_id, $user_id ) {
 		//no code, make one
 		if( empty( $code_id ) ) {
 			//if there are no seats, there's nothing to create a code for
-			$uses = pmprosm_get_seats( $pmprosm_values );
+			$uses = pmprosm_get_seats( $pmprosm_values, $user_id );
 			if( 0 === $uses ) {
 				return;
 			}
@@ -365,7 +373,7 @@ function pmprosm_sponsored_account_change( $level_id, $user_id ) {
 	$code_id = pmprosm_getCodeByUserID( $user_id );
 
 	//update seats for code
-	$seats = pmprosm_get_seats( $pmprosm_values );
+	$seats = pmprosm_get_seats( $pmprosm_values, $user_id );
 
 	// Extend the expiration date of the discount code just in case.
 	$expires = date( 'Y-m-d', strtotime( '+1 year', current_time( 'timestamp' ) ) );
@@ -704,7 +712,7 @@ function pmprosm_pmpro_confirmation_message( $message ) {
 			}
 			$message .= "</ul>";
 
-			if ( strtotime( $code->expires ) < strtotime( 'today', current_time( 'timestamp' ) ) ) {
+			if ( ! empty( $code->expires ) && '0000-00-00' !== $code->expires && strtotime( $code->expires ) < strtotime( 'today', current_time( 'timestamp' ) ) ) {
 				$message .= __( "This code has expired.", "pmpro-sponsored-members" );
 			} elseif ( empty( $code->uses ) ) {
 				$message .= __( "This code has unlimited uses.", "pmpro-sponsored-members" );
@@ -1343,16 +1351,7 @@ function pmprosm_pmpro_after_checkout( $user_id ) {
 
 	$parent_level = pmprosm_getValuesByMainLevel( $level_id );
 
-	//get seats from submit
-	if( ! empty( $parent_level['seats'] ) ) {
-		$seats = $parent_level['seats'];
-	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- PMPro checkout; nonce verified in core preheaders/checkout.php (pmpro_checkout_nonce); intval().
-	} elseif( isset( $_REQUEST['seats'] ) ) {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- PMPro checkout; nonce verified in core preheaders/checkout.php (pmpro_checkout_nonce); intval().
-		$seats = intval($_REQUEST['seats']);
-	} else {
-		$seats = "";
-	}
+	$seats = empty( $parent_level ) ? '' : pmprosm_get_seats( $parent_level, $user_id );
 
 	update_user_meta( $user_id, "pmprosm_seats", $seats );
 
@@ -1729,7 +1728,7 @@ add_action( 'pmpro_registration_checks', 'pmprosm_pmpro_registration_checks_spon
 // Save fields in session for PayPal Express/etc.
 function pmprosm_pmpro_paypalexpress_session_vars() {
 	// phpcs:disable WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- Stashes checkout fields in the session for offsite gateways during PMPro checkout (nonce verified in core preheaders/checkout.php) and restores them on return. Values are sanitized where used; passwords must not be altered.
-	if(!empty($_REQUEST['seats']))
+	if(isset($_REQUEST['seats']))
 		$_SESSION['seats'] = $_REQUEST['seats'];
 	else
 		$_SESSION['seats'] = "";
@@ -2115,7 +2114,7 @@ function pmprosm_the_content_account_page( $content ) {
                 <?php } // hide_display_discount_code ?>
 
                 <div class="pmpro_message pmpro_default">
-					<?php if( strtotime( $code->expires ) < strtotime( 'today', current_time( 'timestamp' ) ) ) { ?>
+					<?php if( ! empty( $code->expires ) && '0000-00-00' !== $code->expires && strtotime( $code->expires ) < strtotime( 'today', current_time( 'timestamp' ) ) ) { ?>
 						<?php esc_html_e( "This code has expired.", "pmpro-sponsored-members" );?>
 					<?php } elseif(empty($code->uses)) { ?>
 						<?php esc_html_e( "This code has unlimited uses.", "pmpro-sponsored-members" );?>
