@@ -143,13 +143,13 @@ function pmprosm_getValuesByMainLevel( $level_id ) {
 function pmprosm_get_seats( $pmprosm_values, $user_id = null ) {
 	$has_seat_limits = ! empty( $pmprosm_values['min_seats'] ) || ! empty( $pmprosm_values['max_seats'] );
 
-	// If the level has a set number of seats, the sponsor can't choose a different number.
-	if ( ! empty( $pmprosm_values['seats'] ) && ! $has_seat_limits ) {
-		return intval( $pmprosm_values['seats'] );
-	}
-
 	// The sponsor's current number of seats, for when no number is submitted. Ex. an admin changing the sponsor's level.
 	$saved_seats = intval( get_user_meta( empty( $user_id ) ? get_current_user_id() : $user_id, 'pmprosm_seats', true ) );
+
+	// If the level has a set number of seats, the sponsor can't choose a different number. Keep a higher number set by an admin.
+	if ( ! empty( $pmprosm_values['seats'] ) && ! $has_seat_limits ) {
+		return max( intval( $pmprosm_values['seats'] ), $saved_seats );
+	}
 
 	// phpcs:disable WordPress.Security.NonceVerification.Recommended -- intval() read of the seats field during PMPro checkout (nonce verified in core preheaders/checkout.php) or an admin level change (core nonce).
 	if ( isset( $_REQUEST['seats'] ) ) {
