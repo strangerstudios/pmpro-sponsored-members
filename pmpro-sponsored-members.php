@@ -3,7 +3,7 @@
 Plugin Name: Paid Memberships Pro - Sponsored Members Add On
 Plugin URI: https://www.paidmembershipspro.com/add-ons/pmpro-sponsored-members/
 Description: Generate discount code for a main account holder to distribute to sponsored members.
-Version: 0.10.3
+Version: 0.10.4
 Author: Paid Memberships Pro
 Author URI: https://www.paidmembershipspro.com
 Text Domain: pmpro-sponsored-members
@@ -134,7 +134,7 @@ function pmprosm_getValuesByMainLevel( $level_id ) {
  *
  * Use this for pricing, validation and the sponsor code so that they always agree.
  *
- * @since TBD
+ * @since 0.10.4
  *
  * @param array    $pmprosm_values The settings for the main level.
  * @param int|null $user_id The ID of the sponsor. Defaults to the current user.

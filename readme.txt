@@ -2,8 +2,8 @@
 Contributors: strangerstudios
 Tags: pmpro, membership, user pages
 Requires at least: 4.0
-Tested up to: 7.1
-Stable tag: 0.10.3
+Tested up to: 7.2
+Stable tag: 0.10.4
 
 Generate a discount code for a main account holder to distribute to sponsored members.
 
@@ -39,6 +39,11 @@ Once the plugin is activated with the PMPROSM_MAIN_ACCOUNT_LEVEL and PMPROSM_SPO
 Please post it in the issues section of GitHub and we'll fix it as soon as we can. Thanks for helping. https://github.com/strangerstudios/pmpro-sponsored-members/issues
 
 == Changelog ==
+= 0.10.4 - 2026-12-16 =
+* SECURITY: Sponsors can no longer get more seats than their level allows by changing the number of seats submitted at checkout. #150 (@dparker1005)
+* BUG FIX: Fixed an issue where sponsors with unlimited seats had their sponsored accounts cancelled when renewing. #150 (@dparker1005)
+* BUG FIX: Fixed an issue where extra seats given to a sponsor by an admin were lost when the sponsor renewed. #150 (@dparker1005)
+
 = 0.10.3 - 2026-09-28 =
 * SECURITY: The number of seats is now validated at checkout, including the minimum and maximum seats settings. #149 (@dparker1005)
 * SECURITY: Prepared discount code queries and escaped output on the account page, profile screen, discount codes list and members list. #148 (@dparker1005)
