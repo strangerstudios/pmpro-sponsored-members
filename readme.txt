@@ -39,7 +39,7 @@ Once the plugin is activated with the PMPROSM_MAIN_ACCOUNT_LEVEL and PMPROSM_SPO
 Please post it in the issues section of GitHub and we'll fix it as soon as we can. Thanks for helping. https://github.com/strangerstudios/pmpro-sponsored-members/issues
 
 == Changelog ==
-= 0.10.4 - 2026-12-16 =
+= 0.10.4 - 2026-12-17 =
 * SECURITY: Sponsors can no longer get more seats than their level allows by changing the number of seats submitted at checkout. #150 (@dparker1005)
 * BUG FIX: Fixed an issue where sponsors with unlimited seats had their sponsored accounts cancelled when renewing. #150 (@dparker1005)
 * BUG FIX: Fixed an issue where extra seats given to a sponsor by an admin were lost when the sponsor renewed. #150 (@dparker1005)
